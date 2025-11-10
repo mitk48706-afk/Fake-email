@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake Email - Temporary Email Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .material-symbols-outlined {
+            font-variation-settings:
+            'FILL' 0,
+            'wght' 400,
+            'GRAD' 0,
+            'opsz' 24;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .toast-enter {
+            opacity: 0;
+            transform: translateY(100%);
+        }
+        .toast-enter-active {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 300ms, transform 300ms;
+        }
+        .toast-exit {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast-exit-active {
+            opacity: 0;
+            transform: translateY(100%);
+            transition: opacity 300ms, transform 300ms;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .fade-out {
+            animation: fadeOut 0.5s ease-in-out forwards;
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-yellow': '#FBBF24',
+                        'brand-red': '#F87171',
+                        'brand-ash': '#F0FDF4',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 dark:bg-black text-gray-800 dark:text-gray-200 antialiased no-scrollbar">
+
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white dark:bg-black transition-colors duration-300">
+        <h1 class="text-4xl font-bold text-gray-800 dark:text-white">fake email</h1>
+        <p class="mt-2 text-lg text-gray-500 dark:text-gray-400">No Login, No Signup, Just Privacy.</p>
+        <div class="w-1/2 max-w-xs mt-8 bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+            <div id="loading-bar" class="bg-yellow-400 h-2.5 rounded-full" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <main id="app" class="hidden h-screen flex flex-col max-w-md mx-auto bg-white dark:bg-black">
+        
+        <!-- Home Screen -->
+        <div id="home-screen" class="flex flex-col h-full">
+            <!-- Header -->
+            <header class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800">
+                <div class="w-10"></div>
+                <h1 class="text-xl font-bold text-center">fake email</h1>
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <span class="material-symbols-outlined" id="theme-icon">light_mode</span>
+                </button>
+            </header>
+
+            <!-- Main Content -->
+            <div class="flex-grow p-4 space-y-4 overflow-y-auto no-scrollbar">
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-4">
+                    <button id="change-mail-btn" class="flex items-center justify-center w-full px-4 py-3 font-bold text-black bg-brand-yellow rounded-lg shadow-md hover:bg-yellow-400 transition">
+                        <span class="material-symbols-outlined mr-2">cycle</span> Change Mail
+                    </button>
+                    <button id="delete-mail-btn" class="flex items-center justify-center w-full px-4 py-3 font-bold text-white bg-brand-red rounded-lg shadow-md hover:bg-red-500 transition">
+                        <span class="material-symbols-outlined mr-2">delete</span> Delete Mail
+                    </button>
+                </div>
+
+                <!-- Email Display -->
+                <div class="p-4 bg-gray-100 dark:bg-gray-900 rounded-lg shadow-md">
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Your temporary email address</p>
+                    <div class="flex items-center justify-between mt-2">
+                        <span id="current-email" class="font-mono text-lg truncate">loading...</span>
+                        <button id="copy-btn" class="flex items-center px-3 py-1 ml-2 text-sm font-semibold text-gray-700 bg-white dark:bg-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600">
+                            <span class="material-symbols-outlined mr-1 text-base">content_copy</span> Copy
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Timer -->
+                <div class="p-4 bg-gray-100 dark:bg-gray-900 rounded-lg shadow-md">
+                     <p class="text-sm text-gray-500 dark:text-gray-400">Account expires in</p>
+                     <div class="flex items-center justify-between mt-2">
+                        <span id="timer" class="font-mono text-lg">10:00</span>
+                        <button id="extend-btn" class="flex items-center px-3 py-1 ml-2 text-sm font-semibold text-gray-700 bg-white dark:bg-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600">
+                            <span class="material-symbols-outlined mr-1 text-base">more_time</span> Extend
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Inbox -->
+                <div class="space-y-2 flex-grow">
+                     <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-semibold">Inbox</h2>
+                        <button id="refresh-btn" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800">
+                            <span class="material-symbols-outlined">refresh</span>
+                        </button>
+                     </div>
+                    <div id="inbox-list" class="space-y-3">
+                        <!-- Empty State -->
+                        <div id="empty-inbox" class="flex flex-col items-center justify-center py-10 text-center text-gray-500">
+                             <span class="material-symbols-outlined text-5xl">mark_email_unread</span>
+                             <p class="mt-2">Waiting for incoming emails...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Email Details Screen -->
+        <div id="email-details-screen" class="hidden flex-col h-full bg-brand-ash dark:bg-gray-900">
+             <!-- Header -->
+            <header class="flex items-center p-4 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-black">
+                <button id="back-btn" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                </button>
+                <h2 class="text-lg font-bold text-center flex-grow">Message</h2>
+                <div class="w-10"></div>
+            </header>
+            
+            <div class="flex-grow p-4 overflow-y-auto no-scrollbar">
+                <h3 id="email-subject" class="text-2xl font-bold mb-4"></h3>
+                <div class="flex items-center mb-4">
+                    <div class="w-10 h-10 rounded-full bg-yellow-400 flex items-center justify-center font-bold text-black mr-3">
+                        <span id="sender-initial"></span>
+                    </div>
+                    <div>
+                        <p id="email-sender" class="font-semibold"></p>
+                        <p id="email-timestamp" class="text-sm text-gray-500 dark:text-gray-400"></p>
+                    </div>
+                </div>
+                <hr class="border-gray-200 dark:border-gray-700 my-4">
+                <div id="email-body" class="prose dark:prose-invert max-w-none text-gray-800 dark:text-gray-200"></div>
+            </div>
+
+             <div class="p-4 border-t border-gray-200 dark:border-gray-800">
+                <button id="delete-message-btn" class="flex items-center justify-center w-full px-4 py-3 font-bold text-white bg-brand-red rounded-lg shadow-md hover:bg-red-500 transition">
+                    <span class="material-symbols-outlined mr-2">delete</span> Delete Message
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-6 py-3 bg-gray-800 text-white rounded-lg shadow-lg opacity-0 transform translate-y-full transition-all duration-300">
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const API_BASE = 'https://api.mail.tm';
+            
+            let currentAccount = null;
+            let token = null;
+            let timerInterval = null;
+            let inboxInterval = null;
+            let countdown = 600;
+
+            const splashScreen = document.getElementById('splash-screen');
+            const loadingBar = document.getElementById('loading-bar');
+            const app = document.getElementById('app');
+            
+            const homeScreen = document.getElementById('home-screen');
+            const emailDetailsScreen = document.getElementById('email-details-screen');
+            
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+            const currentEmailEl = document.getElementById('current-email');
+            const copyBtn = document.getElementById('copy-btn');
+            const timerEl = document.getElementById('timer');
+            const extendBtn = document.getElementById('extend-btn');
+            const refreshBtn = document.getElementById('refresh-btn');
+            const changeMailBtn = document.getElementById('change-mail-btn');
+            const deleteMailBtn = document.getElementById('delete-mail-btn');
+            const inboxList = document.getElementById('inbox-list');
+            const emptyInbox = document.getElementById('empty-inbox');
+            
+            const backBtn = document.getElementById('back-btn');
+            const emailSubject = document.getElementById('email-subject');
+            const senderInitial = document.getElementById('sender-initial');
+            const emailSender = document.getElementById('email-sender');
+            const emailTimestamp = document.getElementById('email-timestamp');
+            const emailBody = document.getElementById('email-body');
+            const deleteMessageBtn = document.getElementById('delete-message-btn');
+
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+
+            // --- Core Functions ---
+
+            const init = () => {
+                // Splash screen logic
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 1;
+                    loadingBar.style.width = progress + '%';
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                        splashScreen.classList.add('fade-out');
+                        setTimeout(() => {
+                            splashScreen.style.display = 'none';
+                            app.classList.remove('hidden');
+                            app.classList.add('fade-in');
+                        }, 500);
+                    }
+                }, 20);
+
+                setupTheme();
+                createNewEmail();
+
+                // Event Listeners
+                themeToggle.addEventListener('click', toggleTheme);
+                copyBtn.addEventListener('click', copyToClipboard);
+                refreshBtn.addEventListener('click', () => {
+                    fetchMessages();
+                    showToast('Inbox refreshed');
+                });
+                changeMailBtn.addEventListener('click', createNewEmail);
+                deleteMailBtn.addEventListener('click', deleteCurrentEmail);
+                extendBtn.addEventListener('click', extendTimer);
+                backBtn.addEventListener('click', showHomeScreen);
+                deleteMessageBtn.addEventListener('click', () => {
+                    showToast('Message deleted (cosmetic)');
+                    showHomeScreen();
+                });
+            };
+            
+            const createNewEmail = async () => {
+                if (currentAccount && token) {
+                    await deleteCurrentEmail(false);
+                }
+
+                currentEmailEl.textContent = 'generating...';
+                inboxList.innerHTML = '';
+                inboxList.appendChild(emptyInbox);
+                resetTimer();
+
+                try {
+                    const domains = await (await fetch(`${API_BASE}/domains`)).json();
+                    const domain = domains['hydra:member'][0].domain;
+
+                    const address = `${generateRandomString(12)}@${domain}`;
+                    const password = generateRandomString(12);
+
+                    const accountRes = await fetch(`${API_BASE}/accounts`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ address, password })
+                    });
+                    
+                    if (!accountRes.ok) throw new Error('Failed to create account');
+                    currentAccount = await accountRes.json();
+                    
+                    const tokenRes = await fetch(`${API_BASE}/token`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ address: currentAccount.address, password })
+                    });
+                    
+                    if (!tokenRes.ok) throw new Error('Failed to get token');
+                    const tokenData = await tokenRes.json();
+                    token = tokenData.token;
+
+                    currentEmailEl.textContent = currentAccount.address;
+                    startTimer();
+                    fetchMessages();
+                    if (inboxInterval) clearInterval(inboxInterval);
+                    inboxInterval = setInterval(fetchMessages, 10000);
+                    showToast('New email generated!');
+                } catch (error) {
+                    console.error(error);
+                    showToast('Error generating email', 'error');
+                    currentEmailEl.textContent = 'error';
+                }
+            };
+
+            const deleteCurrentEmail = async (showNotification = true) => {
+                if (!currentAccount || !token) return;
+                try {
+                    await fetch(`${API_BASE}/accounts/${currentAccount.id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (showNotification) showToast('Account deleted');
+                } catch (error) {
+                    console.error('Failed to delete account:', error);
+                    if (showNotification) showToast('Error deleting account', 'error');
+                } finally {
+                    currentAccount = null;
+                    token = null;
+                    currentEmailEl.textContent = 'deleted';
+                    resetTimer();
+                    clearInterval(inboxInterval);
+                    inboxList.innerHTML = '';
+                    inboxList.appendChild(emptyInbox);
+                }
+            };
+            
+            const fetchMessages = async () => {
+                if (!token) return;
+                try {
+                    const res = await fetch(`${API_BASE}/messages`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const messages = (await res.json())['hydra:member'];
+                    renderInbox(messages);
+                } catch (error) {
+                    console.error('Failed to fetch messages:', error);
+                }
+            };
+
+            const fetchMessageDetails = async (messageId) => {
+                if (!token) return;
+                try {
+                    const res = await fetch(`${API_BASE}/messages/${messageId}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const message = await res.json();
+                    renderEmailDetails(message);
+                    showEmailDetailsScreen();
+                } catch (error) {
+                    console.error('Failed to fetch message details:', error);
+                }
+            };
+
+            // --- UI & Rendering ---
+
+            const renderInbox = (messages) => {
+                if (messages.length === 0) {
+                    inboxList.innerHTML = '';
+                    inboxList.appendChild(emptyInbox);
+                    return;
+                }
+                
+                emptyInbox.style.display = 'none';
+                inboxList.innerHTML = '';
+                
+                messages.forEach(msg => {
+                    const from = msg.from.name || msg.from.address;
+                    const time = new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    const emailEl = document.createElement('div');
+                    emailEl.className = "p-3 bg-gray-100 dark:bg-gray-900 rounded-lg shadow-sm cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 transition";
+                    emailEl.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <p class="font-bold truncate">${from}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 ml-2">${time}</p>
+                        </div>
+                        <p class="font-semibold truncate mt-1">${msg.subject}</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 truncate mt-1">${msg.intro}</p>
+                    `;
+                    emailEl.addEventListener('click', () => fetchMessageDetails(msg.id));
+                    inboxList.prepend(emailEl);
+                });
+            };
+
+            const renderEmailDetails = (message) => {
+                const fromName = message.from.name || message.from.address;
+                emailSubject.textContent = message.subject;
+                senderInitial.textContent = fromName.charAt(0).toUpperCase();
+                emailSender.textContent = `${fromName} <${message.from.address}>`;
+                emailTimestamp.textContent = new Date(message.createdAt).toLocaleString();
+                
+                const emailHtml = message.html ? message.html[0] : message.text;
+                const iframe = document.createElement('iframe');
+                iframe.style.width = '100%';
+                iframe.style.height = '60vh';
+                iframe.style.border = 'none';
+                emailBody.innerHTML = '';
+                emailBody.appendChild(iframe);
+                
+                iframe.contentWindow.document.open();
+                iframe.contentWindow.document.write(emailHtml);
+                iframe.contentWindow.document.close();
+            };
+
+            const showHomeScreen = () => {
+                emailDetailsScreen.classList.add('hidden');
+                homeScreen.classList.remove('hidden');
+            };
+
+            const showEmailDetailsScreen = () => {
+                homeScreen.classList.add('hidden');
+                emailDetailsScreen.classList.remove('hidden');
+                emailDetailsScreen.scrollTop = 0;
+            };
+
+            // --- Timer ---
+            
+            const startTimer = () => {
+                if(timerInterval) clearInterval(timerInterval);
+                timerInterval = setInterval(() => {
+                    countdown--;
+                    const minutes = Math.floor(countdown / 60);
+                    const seconds = countdown % 60;
+                    timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    if (countdown <= 0) {
+                        clearInterval(timerInterval);
+                        showToast('Timer expired! Extend or get new email.', 'error');
+                    }
+                }, 1000);
+            };
+
+            const resetTimer = () => {
+                clearInterval(timerInterval);
+                countdown = 600;
+                timerEl.textContent = '10:00';
+            };
+
+            const extendTimer = () => {
+                countdown += 600;
+                showToast('Timer extended by 10 minutes!');
+            };
+
+            // --- Theme ---
+            const setupTheme = () => {
+                if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                    themeIcon.textContent = 'light_mode';
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    themeIcon.textContent = 'dark_mode';
+                }
+            };
+            
+            const toggleTheme = () => {
+                 if (document.documentElement.classList.contains('dark')) {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.theme = 'light';
+                    themeIcon.textContent = 'dark_mode';
+                 } else {
+                    document.documentElement.classList.add('dark');
+                    localStorage.theme = 'dark';
+                    themeIcon.textContent = 'light_mode';
+                 }
+            };
+
+            // --- Utilities ---
+
+            const copyToClipboard = () => {
+                if (currentAccount && currentAccount.address) {
+                    navigator.clipboard.writeText(currentAccount.address)
+                        .then(() => showToast('Copied to clipboard!'))
+                        .catch(() => showToast('Failed to copy', 'error'));
+                }
+            };
+
+            const showToast = (message, type = 'success') => {
+                toastMessage.textContent = message;
+                toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 px-6 py-3 text-white rounded-lg shadow-lg';
+                if (type === 'error') {
+                    toast.classList.add('bg-red-500');
+                } else {
+                    toast.classList.add('bg-gray-800');
+                }
+                
+                toast.classList.remove('opacity-0', 'translate-y-full');
+                toast.classList.add('opacity-100', 'translate-y-0');
+
+                setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', 'translate-y-full');
+                }, 3000);
+            };
+
+            const generateRandomString = (length) => {
+                const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+                let result = '';
+                for (let i = 0; i < length; i++) {
+                    result += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                return result;
+            };
+
+            // --- Start the App ---
+            init();
+        });
+    </script>
+</body>
+</html>
